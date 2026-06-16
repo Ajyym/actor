@@ -1,0 +1,21 @@
+{
+  "name": "solana-sniper-bot",
+  "version": "1.0.0",
+  "description": "Solana token sniping bot - monitors new token launches and executes trades via Jupiter",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "snipe": "node src/index.js --mode snipe",
+    "monitor": "node src/index.js --mode monitor",
+    "sell": "node src/index.js --mode sell"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.95.0",
+    "@solana/spl-token": "^0.4.6",
+    "bs58": "^6.0.0",
+    "dotenv": "^16.4.5",
+    "axios": "^1.7.0",
+    "ws": "^8.17.0"
+  }
+}
