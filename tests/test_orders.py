@@ -4,7 +4,7 @@ import sys
 import tempfile
 import threading
 import unittest
-from datetime import date
+from datetime import date, datetime
 from http.client import HTTPConnection
 from pathlib import Path
 
@@ -238,8 +238,8 @@ class Inputs(Base):
 class Web(Base):
     def setUp(self):
         super().setUp()
-        self.server = app.Server(0, self.dir / "data.db", self.dir / "config.json", lambda: SUN)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.server = app.Server(0, self.dir / "data.db", self.dir / "config.json", lambda: datetime(2026, 1, 4, 12))
+        threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": .01}, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
 

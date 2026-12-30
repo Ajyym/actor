@@ -27,6 +27,7 @@ DEFAULTS = {
     "sample": "",
     "phone": "",
     "address": "",
+    "email": "",
     "cities": "KW",
     "daily_limit": 15,
 }
@@ -121,8 +122,8 @@ CREATE TABLE IF NOT EXISTS orders (
 """ % ",".join("'%s'" % s for s in LEAD_STATUSES)
 
 
-def connect(path=None):
-    db = sqlite3.connect(str(path or DB_PATH), timeout=10, isolation_level=None)
+def connect(path=None, **options):
+    db = sqlite3.connect(str(path or DB_PATH), timeout=10, isolation_level=None, **options)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
     return db
@@ -152,6 +153,15 @@ def load_config(path=None):
         except (ValueError, TypeError):
             raise UserError("ملف config.json خربان. صلحه أو احذفه وعيد كتابة الإعدادات.")
     return config
+
+
+def parse_email(value):
+    """إيميل واحد صحيح، أو خطأ. الفواصل مرفوضة عشان ما تصير رسالة لأكثر من شخص."""
+    text = clean(value, 254).lower()
+    if (not re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]", text)
+            or ".." in text or text[0] == "." or ".@" in text):
+        raise UserError("الإيميل مو صحيح")
+    return text
 
 
 def parse_cities(text):
@@ -192,6 +202,8 @@ def validate_config(raw):
         url = urlsplit(config["sample"])
         if url.scheme not in ("http", "https") or not url.netloc:
             raise UserError("رابط النموذج لازم يبدأ بـ https://")
+    if config["email"]:
+        config["email"] = parse_email(config["email"])
     config["cities"] = "; ".join(c + (":" + t if t else "") for c, t in parse_cities(config["cities"]))
     return config
 

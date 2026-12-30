@@ -180,9 +180,134 @@ editForm.addEventListener("submit", async e => {
   } catch (err) { $(".error", editForm).textContent = err.message; }
   button.disabled = false;
 });
-$("[data-close]").onclick = () => editor.close();
+for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
 $("#new").onclick = () => edit(null);
 $("#search").oninput = e => { query = e.target.value; draw(); };
+
+// ---------- العملاء ----------
+const STATUS = { new: "تحتاج مراجعة", ready: "جاهزة", sent: "انرسلت", replied: "ردوا", won: "صار عميل",
+  check: "تأكد منها", lost: "مو مناسبة", blocked: "طلبوا الإيقاف" };
+const LEAD_EMPTY = { new: "ما فيه شركات تنتظر مراجعتك. ابحث بمدينة أو أضف شركة بنفسك.", ready: "ما فيه رسائل جاهزة. راجع شركة واكتب لها سطر." };
+const SHOW = 100;
+let book = null, leadTab = "new", leadQuery = "", pollTimer = 0;
+
+async function leadCall(path, body, message) {
+  try {
+    book = await api("/api/leads" + path, body);
+    drawLeads();
+    if (message) toast(message);
+  } catch (e) {
+    if (e.status === 409) await leadCall("");
+    toast(e.message);
+  }
+}
+
+function drawLeads() {
+  const c = book.counts, jobs = book.jobs, busy = name => Boolean(jobs[name]?.running);
+  const focus = document.activeElement?.dataset?.key;
+  $("#leads-headline").textContent = c.ready ? `${c.ready === 1 ? "رسالة وحدة" : c.ready === 2 ? "رسالتين" : c.ready % 100 >= 3 && c.ready % 100 <= 10 ? `${c.ready} رسائل` : `${c.ready} رسالة`} للإرسال` : "ما فيه رسائل جاهزة للإرسال";
+  $("#leads-detail").textContent = `انرسل اليوم ${book.sent_today} من ${book.limit}. ` +
+    (book.connected ? "دقيقة بين كل رسالة ورسالة." : "الإرسال مقفول: اكتب إيميلك بالإعدادات، وشغّل اللوحة من جديد واكتب كلمة مرور التطبيق.");
+  $("#send").hidden = busy("send");
+  $("#send").disabled = !c.ready || !book.connected;
+  $("#stop").hidden = !busy("send");
+  $("#replies").disabled = busy("replies") || !book.connected;
+  $("#search-form .quiet").disabled = busy("search");
+
+  const problems = [...new Set(book.leads.map(l => l.problem).filter(Boolean))];
+  $("#jobs").replaceChildren(...problems.map(p => h("li", { class: "bad" }, `رسائل موقوفة: ${p}.`)),
+    ...Object.values(jobs).filter(j => j.text).map(j => h("li", { class: j.error && "bad" }, j.text)));
+
+  const city = $("#city"), chosen = city.value;
+  city.replaceChildren(...book.cities.filter(Boolean).map(x => h("option", { value: x }, x)));
+  if (book.cities.includes(chosen)) city.value = chosen;
+
+  $("#lead-tabs").replaceChildren(...Object.entries(STATUS).map(([id, label]) => h("button", { type: "button", "data-key": "lead" + id,
+    "aria-pressed": String(leadTab === id), onclick: () => { leadTab = id; drawLeads(); } }, `${label} ${c[id]}`)));
+  const needle = leadQuery.trim().toLowerCase();
+  const found = book.leads.filter(l => l.status === leadTab && l.name.toLowerCase().includes(needle));
+  $("#lead-list").replaceChildren(...(found.length ? found.slice(0, SHOW).map(leadRow)
+    : [h("li", { class: "empty" }, needle ? "ما لقينا شركة بهالاسم." : LEAD_EMPTY[leadTab] || "ما فيه شركات هني.")]),
+  found.length > SHOW ? h("li", { class: "empty" }, `معروض أول ${SHOW} من ${found.length}. استخدم البحث.`) : "");
+  if (focus) $(`[data-key="${CSS.escape(focus)}"]`)?.focus();
+
+  clearTimeout(pollTimer);
+  if (Object.values(jobs).some(j => j.running)) pollTimer = setTimeout(() => { if (!$("#leads-page").hidden) leadCall(""); }, 2000);
+}
+
+const siteLink = l => l.website && h("a", { href: l.website, target: "_blank", rel: "noopener noreferrer" }, h("bdi", {}, l.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")));
+
+function leadRow(l) {
+  const go = (action, message) => () => leadCall(`/${l.id}/${action}`, {}, message);
+  const button = (label, onclick, cls = "quiet") => h("button", { type: "button", class: cls, "data-key": label + l.id, onclick }, label);
+  const lost = button("مو مناسبة", go("lost", `${l.name}: مو مناسبة`));
+  const block = l.email && button("وقف نهائي", () => { if (confirm(`ما راح نراسل ${l.name} مرة ثانية أبداً. متأكد؟`)) go("block", "انحظر الإيميل")(); }, "quiet danger");
+  const won = button("صار عميل", go("won", "انفتح له طلب جديد بصفحة الطلبات"), "primary");
+  const buttons = {
+    new: [lost, button("راجع واكتب", () => review(l), "primary")],
+    ready: [button("رجعها للمراجعة", go("unready")), button("شوف وعدّل", () => review(l), "primary")],
+    sent: [block, lost, won], replied: [block, lost, won],
+    check: [block, lost, button("تأكدت إنها وصلت", go("confirm"))],
+    won: [button("تراجع", go("reopen", "الطلب باقي بصفحة الطلبات. احذفه من هناك إذا ما تبيه."))],
+    lost: [button("رجعها", go("reopen"))], blocked: [],
+  }[l.status];
+  const place = [l.cat_name, l.country + (l.city ? "، " + l.city : ""), l.score && l.status === "new" ? `الأهمية ${l.score}` : ""].filter(Boolean).join(" · ");
+  const history = [l.sent_at && `انرسلت ${shortDate(l.sent_at.slice(0, 10))}`, l.followup_at && `متابعة ${shortDate(l.followup_at.slice(0, 10))}`].filter(Boolean).join(" · ");
+  return h("li", { class: "order lead" },
+    h("div", {}, h("h3", {}, l.name), h("p", { class: "meta" }, place),
+      h("p", {}, siteLink(l) || h("span", { class: "meta" }, "ما له موقع بالخريطة"), l.phone && h("bdi", { class: "meta phone" }, l.phone)),
+      l.email && h("p", {}, h("bdi", {}, l.email)), l.line && h("p", { dir: "auto" }, l.line),
+      l.note && h("p", { class: "meta" }, l.note), history && h("p", { class: "meta" }, history)),
+    h("div", { class: "row" }, buttons));
+}
+
+const reviewBox = $("#review"), reviewForm = $("form", reviewBox);
+let reviewing = null, previewTimer = 0, previewTurn = 0;
+function review(l) {
+  reviewing = l;
+  $("#review-title").textContent = l.name;
+  $("#review-site").replaceChildren(siteLink(l) || "ما له موقع بالخريطة. دوره بالبحث.");
+  $("#line-hint").textContent = l.country === "KW" ? "بالعربي. شي شفته عندهم" : "بالإنجليزي. شي شفته عندهم";
+  for (const k of ["email", "line", "note"]) reviewForm.elements[k].value = l[k] ?? "";
+  $(".error", reviewForm).textContent = "";
+  preview();
+  reviewBox.showModal();
+}
+async function preview() {
+  const turn = ++previewTurn;
+  try {
+    const mail = await api(`/api/leads/${reviewing.id}/preview`, { line: reviewForm.elements.line.value });
+    if (turn !== previewTurn) return;
+    $("#mail-subject").textContent = mail.subject;
+    $("#mail-body").textContent = mail.body;
+  } catch (e) { $(".error", reviewForm).textContent = e.message; }
+}
+reviewForm.elements.line.oninput = () => { clearTimeout(previewTimer); previewTimer = setTimeout(preview, 250); };
+const leadForm = $("#lead-editor form");
+function submitTo(form, path, message) {
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    try {
+      book = await api(path(), Object.fromEntries(new FormData(form)));
+      form.closest("dialog").close();
+      drawLeads();
+      toast(message);
+    } catch (err) { $(".error", form).textContent = err.message; }
+  });
+}
+submitTo(reviewForm, () => `/api/leads/${reviewing.id}/prepare`, "صارت جاهزة للإرسال");
+submitTo(leadForm, () => "/api/leads", "انضافت الشركة");
+$("#add-lead").onclick = () => {
+  leadForm.reset();
+  $(".error", leadForm).textContent = "";
+  leadForm.elements.cat.replaceChildren(h("option", { value: "" }, "غير محدد"), ...Object.entries(book.categories).map(([k, v]) => h("option", { value: k }, v)));
+  $("#lead-editor").showModal();
+};
+$("#send").onclick = () => leadCall("/send", {});
+$("#stop").onclick = () => leadCall("/stop", {}, "بنوقف بعد الرسالة الحالية");
+$("#replies").onclick = () => leadCall("/replies", {});
+$("#search-form").onsubmit = e => { e.preventDefault(); leadCall("/search", { city: $("#city").value }); };
+$("#lead-search").oninput = e => { leadQuery = e.target.value; drawLeads(); };
 
 // ---------- الإعدادات ----------
 const settings = $("#settings");
@@ -204,13 +329,15 @@ settings.addEventListener("submit", async e => {
 
 // ---------- التنقل والمظهر ----------
 async function route() {
-  const page = location.hash === "#settings" ? "settings" : "orders";
-  for (const id of ["orders", "settings"]) {
+  const pages = ["orders", "leads", "settings"], wanted = location.hash.slice(1);
+  const page = pages.includes(wanted) ? wanted : "orders";
+  for (const id of pages) {
     $(`#${id}-page`).hidden = id !== page;
     const link = $(`nav a[href="#${id}"]`);
     id === page ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
   }
   if (page === "orders") return refresh();
+  if (page === "leads") return leadCall("");
   try { fillSettings(await api("/api/settings")); } catch (e) { toast(e.message); }
 }
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";

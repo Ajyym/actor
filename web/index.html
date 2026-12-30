@@ -14,6 +14,7 @@
   <h1>طلبات الفيديو</h1>
   <nav aria-label="الصفحات">
     <a href="#orders">الطلبات</a>
+    <a href="#leads">العملاء</a>
     <a href="#settings">الإعدادات</a>
   </nav>
   <button type="button" id="theme" class="quiet"></button>
@@ -21,18 +22,43 @@
 
 <main id="orders-page" hidden>
   <section class="hero" aria-live="polite">
-    <p id="headline"></p>
-    <p id="headline-detail"></p>
+    <p id="headline" class="headline"></p>
+    <p id="headline-detail" class="detail"></p>
   </section>
   <div id="week" class="week" role="group" aria-label="تسليمات 7 أيام"></div>
   <dl id="totals" class="totals"></dl>
   <div class="tools">
     <div id="tabs" class="tabs" role="group" aria-label="تصفية الطلبات"></div>
-    <input id="search" type="search" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم">
+    <input id="search" class="search" type="search" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم">
     <button type="button" id="new" class="primary">طلب جديد</button>
   </div>
   <p id="filter-note" class="filter-note" hidden></p>
   <ul id="list" class="list"></ul>
+</main>
+
+<main id="leads-page" hidden>
+  <section class="hero">
+    <p id="leads-headline" class="headline"></p>
+    <p id="leads-detail" class="detail"></p>
+  </section>
+  <div class="tools">
+    <button type="button" id="send" class="primary">أرسل كل الجاهزين</button>
+    <button type="button" id="stop" class="quiet danger" hidden>وقف الإرسال</button>
+    <button type="button" id="replies" class="quiet">افحص الردود</button>
+    <a class="quiet" href="/api/leads.csv" download>تصدير CSV</a>
+  </div>
+  <ul id="jobs" class="jobs" aria-live="polite"></ul>
+  <form id="search-form" class="tools find">
+    <label for="city">ابحث عن شركات بـ</label>
+    <select id="city" dir="ltr"></select>
+    <button class="quiet">ابحث</button>
+    <button type="button" id="add-lead" class="quiet">أضف شركة بنفسك</button>
+  </form>
+  <div class="tools">
+    <div id="lead-tabs" class="tabs wrap" role="group" aria-label="حالة العميل"></div>
+    <input id="lead-search" class="search" type="search" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم">
+  </div>
+  <ul id="lead-list" class="list"></ul>
 </main>
 
 <main id="settings-page" hidden>
@@ -50,6 +76,7 @@
     </div>
     <label>رابط النموذج <small>اختياري</small><input name="sample" type="url" dir="ltr" placeholder="https://"></label>
     <h2>بياناتك</h2>
+    <label>إيميل Gmail للإرسال <small>كلمة المرور ما تنحفظ هني. تنطلب منك بشاشة التشغيل.</small><input name="email" type="email" dir="ltr"></label>
     <label>التلفون <small>اختياري</small><input name="phone" type="tel" dir="ltr"></label>
     <label>العنوان البريدي <small>إلزامي لرسائل أمريكا</small><textarea name="address" rows="2" dir="auto"></textarea></label>
     <h2>البحث والإرسال</h2>
@@ -73,6 +100,35 @@
     <label>ملاحظات<textarea name="note" rows="3" maxlength="2000"></textarea></label>
     <p class="error" role="alert"></p>
     <div class="row"><button class="primary">احفظ</button><button type="button" class="quiet" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+
+<dialog id="review" aria-labelledby="review-title">
+  <form class="form" novalidate>
+    <h2 id="review-title"></h2>
+    <p id="review-site"></p>
+    <label>الإيميل <small>خذه من موقعهم</small><input name="email" type="email" dir="ltr" maxlength="254" autocomplete="off"></label>
+    <label>سطر يخص الشركة <small id="line-hint"></small><textarea name="line" rows="3" maxlength="400" dir="auto"></textarea></label>
+    <label>ملاحظات لك <small>ما تنرسل</small><textarea name="note" rows="1" maxlength="1000"></textarea></label>
+    <div class="mail"><p id="mail-subject" dir="auto"></p><pre id="mail-body" dir="auto"></pre></div>
+    <p class="error" role="alert"></p>
+    <div class="row"><button class="primary">راجعتها، جاهزة</button><button type="button" class="quiet" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+
+<dialog id="lead-editor" aria-labelledby="lead-editor-title">
+  <form class="form" novalidate>
+    <h2 id="lead-editor-title">أضف شركة</h2>
+    <label>اسم الشركة<input name="name" maxlength="120"></label>
+    <div class="pair">
+      <label>الدولة<select name="country"><option value="KW">الكويت</option><option value="US">أمريكا</option><option value="GB">بريطانيا</option><option value="IE">أيرلندا</option><option value="FR">فرنسا</option><option value="NL">هولندا</option></select></label>
+      <label>المدينة<input name="city" maxlength="80"></label>
+    </div>
+    <label>الفئة<select name="cat"></select></label>
+    <label>الموقع<input name="website" type="url" dir="ltr"></label>
+    <label>التلفون<input name="phone" type="tel" dir="ltr"></label>
+    <p class="error" role="alert"></p>
+    <div class="row"><button class="primary">أضف</button><button type="button" class="quiet" data-close>إلغاء</button></div>
   </form>
 </dialog>
 

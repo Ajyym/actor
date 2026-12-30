@@ -26,7 +26,7 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 Plex, system-ui, sans-serif; }
-h1, h2, h3, #headline { font-family: Baloo, Plex, sans-serif; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+h1, h2, h3, .headline { font-family: Baloo, Plex, sans-serif; font-weight: 700; line-height: 1.25; text-wrap: balance; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 button:disabled { opacity: .55; cursor: default; }
@@ -49,8 +49,8 @@ main { padding-bottom: 96px; }
 .danger { color: var(--rose-ink); }
 
 .hero { padding-block: 24px 20px; }
-#headline { font-size: clamp(28px, 5.2vw, 46px); }
-#headline-detail { color: var(--soft); min-height: 1.6em; overflow-wrap: anywhere; }
+.headline { font-size: clamp(28px, 5.2vw, 46px); }
+.detail { color: var(--soft); min-height: 1.6em; overflow-wrap: anywhere; }
 
 .week { display: grid; grid-template-columns: repeat(7, 1fr); border-radius: 14px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
 .week button { display: grid; justify-items: center; padding: 10px 2px; line-height: 1.4; font-size: 14px; color: var(--soft); }
@@ -70,7 +70,7 @@ main { padding-bottom: 96px; }
 .tabs button { min-height: 44px; padding: 6px 12px; border-radius: 10px; color: var(--soft); white-space: nowrap; }
 .tabs [aria-pressed=true] { background: var(--ink); color: var(--bg); font-weight: 600; }
 input, select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--idle); border-radius: 10px; background: var(--panel); }
-#search { width: 200px; }
+.search { width: 200px; }
 .filter-note { padding-bottom: 12px; }
 .filter-note button { text-decoration: underline; padding: 8px; }
 
@@ -116,6 +116,23 @@ details summary::-webkit-details-marker { display: none; }
 dialog { margin: auto; width: min(100% - 24px, 520px); border: 0; border-radius: 16px; padding: 12px 24px 24px; background: var(--bg); color: var(--ink); }
 dialog::backdrop { background: rgb(29 9 37 / .6); }
 
+.tabs.wrap { flex-wrap: wrap; }
+.find { padding-block: 4px 16px; }
+.find select { width: auto; min-width: 150px; }
+.jobs { list-style: none; padding: 0; }
+.jobs li { padding: 8px 14px; margin-bottom: 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.jobs .bad { background: var(--rose-wash); border-color: var(--rose); }
+.lead { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: center; }
+.lead > * { min-width: 0; }
+.lead p { overflow-wrap: anywhere; }
+.lead .phone { margin-inline-start: 14px; }
+.lead .meta { color: var(--soft); }
+.lead a:not(.wa), #review-site a { color: inherit; display: inline-block; padding-block: 9px; }
+.lead .row { justify-content: end; }
+.mail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; max-height: 300px; overflow: auto; }
+.mail p { font-weight: 600; }
+.mail pre { font: inherit; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .toast { position: fixed; inset: auto 16px 16px; margin-inline: auto; width: fit-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 12px; background: var(--plum); color: var(--cream); border: 1px solid #6B4577; border-radius: 12px; padding: 8px 18px; min-height: 52px; }
 .toast button { text-decoration: underline; font-weight: 600; min-height: 36px; padding-inline: 8px; }
 
@@ -127,8 +144,13 @@ dialog::backdrop { background: rgb(29 9 37 / .6); }
   .totals { display: grid; grid-template-columns: repeat(3, auto); gap: 12px; justify-content: space-between; }
   .tabs { width: 100%; }
   .tabs button { flex: 1 1 auto; padding-inline: 6px; font-size: 15px; }
-  #search { flex: 1; width: auto; min-width: 0; }
+  .search { flex: 1; width: auto; min-width: 0; }
   .order { padding: 14px 14px 6px; }
+  .lead { grid-template-columns: 1fr; padding-bottom: 14px; }
+  .lead .row { justify-content: start; }
+  .find label { width: 100%; }
+  .find select { flex: 1; }
+  .tabs.wrap button { flex: 0 1 auto; padding-inline: 10px; }
   .head { grid-template-columns: 1fr auto; gap: 4px 12px; }
   .head .primary { grid-column: 1 / -1; order: 3; margin-top: 10px; }
   .due { text-align: end; }
