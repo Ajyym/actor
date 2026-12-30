@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="__CSRF__">
+<title>طلبات الفيديو</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/web/style.css">
+<script src="/web/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <h1>طلبات الفيديو</h1>
+  <nav aria-label="الصفحات">
+    <a href="#orders">الطلبات</a>
+    <a href="#settings">الإعدادات</a>
+  </nav>
+  <button type="button" id="theme" class="quiet"></button>
+</header>
+
+<main id="orders-page" hidden>
+  <section class="hero" aria-live="polite">
+    <p id="headline"></p>
+    <p id="headline-detail"></p>
+  </section>
+  <div id="week" class="week" role="group" aria-label="تسليمات 7 أيام"></div>
+  <dl id="totals" class="totals"></dl>
+  <div class="tools">
+    <div id="tabs" class="tabs" role="group" aria-label="تصفية الطلبات"></div>
+    <input id="search" type="search" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم">
+    <button type="button" id="new" class="primary">طلب جديد</button>
+  </div>
+  <p id="filter-note" class="filter-note" hidden></p>
+  <ul id="list" class="list"></ul>
+</main>
+
+<main id="settings-page" hidden>
+  <form id="settings" class="form" novalidate>
+    <h2>العرض</h2>
+    <label>اسم البراند <small>اختياري. إذا فاضي ما يطلع بالرسائل</small><input name="brand" maxlength="100"></label>
+    <div class="pair">
+      <label>السعر بالدينار <small>للكويت</small><input name="price_kwd" inputmode="decimal" dir="ltr"></label>
+      <label>السعر بالدولار <small>لبرا الكويت</small><input name="price_usd" inputmode="decimal" dir="ltr"></label>
+    </div>
+    <p id="price-warning" class="notice">السعر ناقص. ما راح تنرسل أي رسالة لين تكتبه.</p>
+    <div class="pair">
+      <label>مدة الفيديو بالثواني<input name="seconds" inputmode="numeric" dir="ltr"></label>
+      <label>طريقة الدفع<input name="payment" maxlength="100"></label>
+    </div>
+    <label>رابط النموذج <small>اختياري</small><input name="sample" type="url" dir="ltr" placeholder="https://"></label>
+    <h2>بياناتك</h2>
+    <label>التلفون <small>اختياري</small><input name="phone" type="tel" dir="ltr"></label>
+    <label>العنوان البريدي <small>إلزامي لرسائل أمريكا</small><textarea name="address" rows="2" dir="auto"></textarea></label>
+    <h2>البحث والإرسال</h2>
+    <label>المدن <small>المسموح: <bdi>KW, US, GB, IE, FR, NL</bdi><br>مثال: <bdi>KW; GB:London; US:Austin</bdi></small><textarea name="cities" rows="2" dir="ltr"></textarea></label>
+    <label>الحد اليومي للرسائل<input name="daily_limit" inputmode="numeric" dir="ltr"></label>
+    <p class="error" role="alert"></p>
+    <button class="primary">احفظ الإعدادات</button>
+  </form>
+</main>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form class="form" novalidate>
+    <h2 id="editor-title"></h2>
+    <label>اسم العميل<input name="name" maxlength="120"></label>
+    <label>التواصل <small>رقم أو إيميل. الرقم من برا الكويت اكتبه مع +</small><input name="contact" maxlength="200" dir="auto"></label>
+    <div class="pair">
+      <label>السعر<input name="price" inputmode="decimal" dir="ltr"></label>
+      <label>العملة<select name="currency"><option value="KWD">دينار</option><option value="USD">دولار</option></select></label>
+    </div>
+    <label>موعد يدوي للفيديو كامل <small>اختياري، بدل الموعد المحسوب</small><input name="due_override" type="date"></label>
+    <label>ملاحظات<textarea name="note" rows="3" maxlength="2000"></textarea></label>
+    <p class="error" role="alert"></p>
+    <div class="row"><button class="primary">احفظ</button><button type="button" class="quiet" data-close>إلغاء</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+/data.db*
+/config.json
+/orders/
+__pycache__/
+*.pyc
+.venv/
